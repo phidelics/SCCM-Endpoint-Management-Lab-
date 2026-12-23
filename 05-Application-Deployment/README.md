@@ -1,5 +1,5 @@
 
-# Lab 05: Application Deployment with Microsoft Configuration Manager
+# Application Deployment with Microsoft Configuration Manager
 
 ## Objective
 
