@@ -74,9 +74,9 @@ Static server addresses should remain outside the DHCP allocation range.
 
 Run on each server:
 
-**powershell
-ipconfig /all**
-
+```powershell
+ipconfig /all
+```
 
 Confirm the correct IP address, subnet mask, gateway and DNS configuration.
 
@@ -120,7 +120,11 @@ Confirm the correct IP address, subnet mask, gateway and DNS configuration.
 2. Click Promote this server to a domain controller.
 3. Select Add a new forest.
 4. Enter:
-**ad.bamlab.test**
+
+```text
+ad.bamlab.test
+```
+
 5. Configure the Directory Services Restore Mode password.
 6. Continue through the DNS and additional options.
 7. Confirm the NetBIOS domain name.
@@ -134,17 +138,21 @@ Keep the DSRM password secure. Do not store it in GitHub.
 
 Open PowerShell:
 
-powershell
+```powershell
 Get-ADDomain
+```
 
 Verify the domain name:
-**ad.bamlab.test**
+
+```text
+ad.bamlab.test
+```
 
 Check DNS:
 
-powershell
+```powershell
 Resolve-DnsName ad.bamlab.test
-
+```
 
 Verify the domain controller:
 
@@ -153,7 +161,10 @@ Get-ADDomainController
 ```
 
 Expected domain controller:
+
+```text
 DC01
+```
 
 ---
 
@@ -196,17 +207,20 @@ Control Panel > Network and Sharing Center > Change adapter settings
 
 Enter:
 
+```text
 IP Address:       192.168.246.20
 Subnet Mask:      255.255.255.0
 Default Gateway:  192.168.246.2
 Preferred DNS:    192.168.246.10
+```
 
 Click OK to save.
 
 ### Verify Network Configuration
-**powershell
-ipconfig /all**
 
+```powershell
+ipconfig /all
+```
 
 Confirm that the configured addresses are correct.
 
@@ -216,14 +230,15 @@ Confirm that the configured addresses are correct.
 
 Before joining the domain, verify that SCCM-SERVER can resolve the domain controller.
 
-powershell
+```powershell
 Resolve-DnsName DC01.ad.bamlab.test
-
+```
 
 Expected IP:
 
+```text
 192.168.246.10
-
+```
 
 ### Domain Join Procedure
 
@@ -234,9 +249,9 @@ Expected IP:
 5. Choose Domain.
 6. Enter:
 
-
+```text
 ad.bamlab.test
-
+```
 
 7. Provide authorised domain credentials.
 8. Confirm the domain welcome message.
@@ -246,21 +261,21 @@ ad.bamlab.test
 
 Run:
 
-powershell
+```powershell
 (Get-CimInstance Win32_ComputerSystem).Domain
-
+```
 
 Expected:
 
-
+```text
 ad.bamlab.test
-
+```
 
 Verify the domain controller is reachable:
 
-powershell
+```powershell
 Test-Connection 192.168.246.10 -Count 4
-
+```
 
 ---
 
@@ -287,26 +302,27 @@ The recorded IP address was assigned by DHCP and may change.
 
 On Windows 11:
 
-powershell
+```powershell
 ipconfig /all
-
+```
 
 Verify domain membership:
 
-powershell
+```powershell
 (Get-CimInstance Win32_ComputerSystem).Domain
-
+```
 
 Test connectivity to the domain controller:
 
-powershell
+```powershell
 Test-NetConnection DC01.ad.bamlab.test -Port 53
-
+```
 
 Test connectivity to SCCM-SERVER:
 
-powershell
+```powershell
 Test-NetConnection SCCM-SERVER.ad.bamlab.test -Port 445
+```
 
 These tests validate DNS service connectivity and SMB connectivity respectively.
 
@@ -314,7 +330,9 @@ These tests validate DNS service connectivity and SMB connectivity respectively.
 
 The Windows 11 virtual machine was relocated to:
 
+```text
 D:\SCCM-Lab\VMs\Windows11
+```
 
 The relocation was completed using VMware Workstation.
 
@@ -344,39 +362,39 @@ The following checks were completed during the lab.
 
 Check computer identity:
 
-powershell
+```powershell
 hostname
-
+```
 
 Check network configuration:
 
-powershell
+```powershell
 ipconfig /all
-
+```
 
 Check DNS resolution:
 
-powershell
+```powershell
 Resolve-DnsName ad.bamlab.test
-
+```
 
 Check domain membership:
 
-powershell
+```powershell
 (Get-CimInstance Win32_ComputerSystem).Domain
-
+```
 
 Check SMB connectivity:
 
-powershell
+```powershell
 Test-NetConnection WIN11-DELAK.ad.bamlab.test -Port 445
-
+```
 
 Check remote WMI from SCCM-SERVER:
 
-powershell
+```powershell
 Get-WmiObject -Class Win32_OperatingSystem -ComputerName WIN11-DELAK
-
+```
 
 Remote WMI was successfully tested using authorised domain administrator credentials.
 
@@ -392,4 +410,123 @@ The lab host has 32 GB RAM, which must be shared between the host operating syst
 
 **Action**
 
-Reduced DC01 memory 
+Reduced DC01 memory allocation from approximately 14 GB to 4 GB.
+
+**Result**
+
+The domain controller restarted successfully, freeing memory for other lab machines.
+
+### Issue 2: Windows 11 Performance
+
+**Observation**
+
+Windows 11 experienced slower performance after relocation to the D: drive.
+
+**Possible contributing factors**
+
+- Virtual disk storage performance.
+- Host memory pressure.
+- Multiple virtual machines running simultaneously.
+
+**Result**
+
+Despite the slower performance, Windows 11 successfully booted, joined the domain and completed Configuration Manager software deployment testing.
+
+No specific performance root cause was established.
+
+### Issue 3: Windows 11 Network Connectivity
+
+**Problem**
+
+SCCM-SERVER initially could not establish SMB connectivity to WIN11-DELAK.
+
+The Configuration Manager client-push log reported:
+
+```text
+NetUseAdd failed: 53
+```
+
+**Investigation**
+
+DNS resolution succeeded, but TCP port 445 was unreachable.
+
+Windows 11 had its Server service running and the ADMIN$ share existed.
+
+The Domain-profile File and Printer Sharing (SMB-In) firewall rule was disabled.
+
+**Resolution**
+
+Enabled the appropriate inbound SMB firewall rule for the Domain network profile.
+
+**Verification**
+
+```powershell
+Test-NetConnection WIN11-DELAK.ad.bamlab.test -Port 445
+```
+
+Result:
+
+```text
+TcpTestSucceeded : True
+```
+
+Administrative share access was also verified:
+
+```powershell
+Test-Path "\\WIN11-DELAK\ADMIN$"
+```
+
+Result:
+
+```text
+True
+```
+
+Further WMI/RPC firewall configuration was required during client deployment.
+
+The full client installation procedure belongs in the Configuration Manager client documentation.
+
+---
+
+## 9. Current Status
+
+### Infrastructure Completed
+
+- [x] VMware virtual network configured
+- [x] Windows Server 2022 installed
+- [x] Domain controller configured
+- [x] Active Directory configured
+- [x] DNS configured
+- [x] SCCM-SERVER joined to the domain
+- [x] Windows 11 domain integration
+- [x] Network connectivity validated
+
+### Subsequent Lab Milestones Completed
+
+- [x] SQL Server installation
+- [x] Microsoft Configuration Manager installation
+- [x] Configuration Manager site BML operational
+- [x] Windows 11 Configuration Manager client installed
+- [x] Software Center operational
+- [x] 7-Zip application deployed successfully
+
+Detailed procedures for these milestones are maintained in their respective lab sections.
+
+---
+
+## 10. Lessons Learned
+
+1. Virtual machine resource allocation must account for the host's available memory.
+2. Active Directory and Configuration Manager depend on reliable DNS configuration.
+3. Static server IP addresses should not overlap with the DHCP allocation range.
+4. Successful DNS resolution does not guarantee that required network ports are accessible.
+5. Windows Firewall rules must permit the management protocols required by Configuration Manager.
+6. Infrastructure validation should be completed before installing dependent services.
+
+---
+
+## Outcome
+
+A functioning Active Directory lab infrastructure was established using VMware Workstation and Windows Server 2022.
+
+The environment subsequently supported Microsoft Configuration Manager, Windows 11 client management and successful self-service software installation through Software Center.
