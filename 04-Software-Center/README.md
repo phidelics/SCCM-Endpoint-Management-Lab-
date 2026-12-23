@@ -1,5 +1,5 @@
 
-# Lab 04: Software Center and Client Management
+# Software Center and Client Management
 
 ## Objective
 
