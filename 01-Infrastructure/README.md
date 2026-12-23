@@ -1,4 +1,4 @@
-# Lab 01: Configuration Manager Infrastructure
+# Configuration Manager Infrastructure
 
 ## Objective
 
