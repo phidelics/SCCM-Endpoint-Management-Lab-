@@ -1,4 +1,4 @@
-# Lab 03: Software Packaging with Microsoft Configuration Manager
+# Software Packaging with Microsoft Configuration Manager
 
 ## Objective
 
