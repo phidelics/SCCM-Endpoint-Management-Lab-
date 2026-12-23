@@ -1,1 +1,0 @@
-# SCCM-Endpoint-Management-Lab-
