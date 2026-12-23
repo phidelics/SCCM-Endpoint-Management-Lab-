@@ -1,4 +1,4 @@
-# Lab 02: Microsoft Configuration Manager Installation
+# Microsoft Configuration Manager Installation
 
 ## Objective
 
